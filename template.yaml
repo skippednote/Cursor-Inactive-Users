@@ -1,0 +1,51 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Cursor inactive users report – scheduled to Slack (weekly + 1st of month).
+
+Parameters:
+  CursorApiKey:
+    Type: String
+    NoEcho: true
+    Description: Cursor API key for team/admin API (or use SSM/Secrets Manager).
+  SlackWebhookUrl:
+    Type: String
+    NoEcho: true
+    Description: Slack Incoming Webhook URL for posting the report.
+
+Resources:
+  InactiveReportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: cursor-inactive-report
+      CodeUri: src/inactive_report/
+      Handler: handler.lambda_handler
+      Runtime: python3.14
+      Timeout: 120
+      MemorySize: 256
+      Description: Fetches Cursor inactive users and posts summary to Slack.
+      Environment:
+        Variables:
+          CURSOR_API_KEY: !Ref CursorApiKey
+          SLACK_WEBHOOK_URL: !Ref SlackWebhookUrl
+      Events:
+        Every7Days:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 0 ? * MON *)
+            Name: cursor-inactive-report-7d
+            Description: Cursor inactive users report (last 7 days)
+            Input: '{"days": 7}'
+        Every30Days:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 0 1 * ? *)
+            Name: cursor-inactive-report-30d
+            Description: Cursor inactive users report (last 30 days)
+            Input: '{"days": 30}'
+
+Outputs:
+  InactiveReportFunctionArn:
+    Description: ARN of the inactive report Lambda
+    Value: !GetAtt InactiveReportFunction.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-InactiveReportArn"

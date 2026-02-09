@@ -1,0 +1,14 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "cursor-inactive-report"
+resolve_s3 = true
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+parameter_overrides = []
+s3_prefix = "cursor-inactive-report"
+region = "ap-south-1"
+image_repositories = []
+
+[default.global.parameters]
+region = "ap-south-1"
